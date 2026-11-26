@@ -1,13 +1,16 @@
 # ram-musk
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000)](https://developer.apple.com/macos/)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6)](https://www.microsoft.com/windows)
 [![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](https://www.swift.org)
+[![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-007AFF)](https://developer.apple.com/swiftui/)
+[![WinForms](https://img.shields.io/badge/UI-WinForms-512BD4)](https://learn.microsoft.com/dotnet/desktop/winforms/)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Your idle RAM, itemized and offered up.
 
-ram-musk sits in the menu bar, counts the memory your Mac is not using, and offers to donate it. Elon Musk said that serving Grok Bot is "unsustainably high relative to revenue." This app keeps a running tally of the spare memory, in case someone wants the receipt.
+ram-musk sits in the Mac menu bar, or the Windows system tray, and counts the memory the machine is not using. Elon Musk said that serving Grok Bot is "unsustainably high relative to revenue." This app keeps a running tally of the spare memory, in case someone wants the receipt. Same jokes, same draft, on both platforms.
 
 **Parody. Not affiliated with Elon Musk, SpaceX, xAI or Grok.**
 
@@ -17,16 +20,16 @@ ram-musk sits in the menu bar, counts the memory your Mac is not using, and offe
 
 *Placeholder. A real recording belongs in `docs/demo.gif`.*
 
-The menu bar reads something like `🚀 11.8 GB idle`. Open it for the totals and a status line that changes with how idle the machine is. **Report to Elon** opens a prefilled draft on X. You send it yourself.
+The menu bar, and the Windows tray tooltip, read something like `🚀 11.8 GB idle`. Open the menu for the totals and a status line that changes with how idle the machine is. **Report to Elon** opens a prefilled draft on X. You send it yourself.
 
 ## Features
 
-- Menu bar label with unused RAM, refreshed every 5 seconds
-- Dropdown with total, used, and unused memory
+- Menu bar (Mac) or tray tooltip (Windows) with unused RAM, refreshed every 5 seconds
+- Total, used, and unused memory in the menu
 - A status line picked from eight jokes, based on how much RAM is idle
 - **Report to Elon** opens `https://x.com/intent/post` with a draft. Nothing is posted for you
-- No Dock icon
-- Quit, from the panel or with Command-Q
+- No Dock icon on macOS, and no taskbar button on Windows
+- Quit
 
 ## Install
 
@@ -52,9 +55,31 @@ swift test
 
 The tests cover formatting, the status lines, and the draft URL.
 
+## Windows
+
+Windows 10 or 11.
+
+The [latest release](https://github.com/Coolerwave/ram-musk/releases/latest) has `ram-musk.exe`. A release is published when a `v*` tag is pushed. You can also build it yourself with the .NET 8 SDK:
+
+```bash
+cd windows
+dotnet build
+dotnet run
+```
+
+One self-contained exe, no separate runtime:
+
+```bash
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+```
+
+That writes `windows/publish/ram-musk.exe`.
+
+SmartScreen will say "Windows protected your PC" because the exe is unsigned. Choose More info, then Run anyway. It is an unsigned hobby build, the source is right here, and you can build it yourself if you prefer.
+
 ## How it works
 
-Every 5 seconds the app asks the Mach kernel for virtual memory stats:
+Every 5 seconds the Mac app asks the Mach kernel for virtual memory stats:
 
 ```text
 unused = (free pages + inactive pages) x page size
@@ -64,6 +89,8 @@ used   = physical memory - unused
 Page counts come from `host_statistics64` with `HOST_VM_INFO64`. The page size comes from `host_page_size`, or from `vm_kernel_page_size` if that call fails. Total RAM is `ProcessInfo.processInfo.physicalMemory`.
 
 Inactive pages count as unused because the kernel can hand them out without swapping. Free pages already include speculative pages, so those are not added again. Figures are decimal gigabytes (1 GB = 1,000,000,000 bytes).
+
+On Windows, unused memory is `ullAvailPhys` from `GlobalMemoryStatusEx`. That is the number Task Manager shows as Available under Performance > Memory: free memory plus standby. Used is total physical memory minus that available amount. The refresh, the gigabyte formatting, the status lines, and the draft text are the same as on the Mac.
 
 The status line is chosen from a high, middle, or low band, then rotated inside that band. One Grok Bot, for the purposes of the joke, wants 100 TB, so about 10 GB of idle RAM is 0.0001 bots.
 
