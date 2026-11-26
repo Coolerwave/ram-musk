@@ -1,27 +1,43 @@
 # ram-musk
 
-A menu bar app that watches the RAM your Mac isn't using and offers to donate it to Elon.
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000)](https://developer.apple.com/macos/)
+[![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](https://www.swift.org)
+[![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-007AFF)](https://developer.apple.com/swiftui/)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Your idle RAM, itemized and offered up.
+
+ram-musk sits in the menu bar, counts the memory your Mac is not using, and offers to donate it. Elon Musk said that serving Grok Bot is "unsustainably high relative to revenue." This app keeps a running tally of the spare memory, in case someone wants the receipt.
 
 **Parody. Not affiliated with Elon Musk, SpaceX, xAI or Grok.**
 
+<!-- TODO: replace docs/demo.gif with a screen recording of the menu bar label and the dropdown. -->
+
 ![ram-musk in the menu bar](docs/demo.gif)
 
-Elon Musk said that serving Grok Bot is "unsustainably high relative to revenue." ram-musk looks, every five seconds, at how much memory is free or inactive, and keeps the spare amount on offer.
+*Placeholder. A real recording belongs in `docs/demo.gif`.*
 
-The menu bar reads something like `🚀 11.8 GB idle`. Open it for total, used, and unused RAM, plus a status line that changes with how idle the machine is. **Report to Elon** opens a prefilled draft on X. You send it yourself. The app never posts, and the only network activity is that browser window.
+The menu bar reads something like `🚀 11.8 GB idle`. Open it for the totals and a status line that changes with how idle the machine is. **Report to Elon** opens a prefilled draft on X. You send it yourself.
 
-Inspired by [ram-altman](https://github.com/IainKay/ram-altman).
+## Features
 
-## Build and run
+- Menu bar label with unused RAM, refreshed every 5 seconds
+- Dropdown with total, used, and unused memory
+- A status line picked from eight jokes, based on how much RAM is idle
+- **Report to Elon** opens `https://x.com/intent/post` with a draft. Nothing is posted for you
+- No Dock icon
+- Quit, from the panel or with Command-Q
 
-macOS 14 or later, with Xcode or the Xcode Command Line Tools.
+## Install
+
+macOS 14 or later, with Xcode or the Xcode Command Line Tools. Clone this repository, then:
 
 ```bash
 swift build
 swift run ram-musk
 ```
 
-`swift run` stays attached to the terminal. To get an app bundle that stays out of the Dock from the start:
+`swift run` stays attached to the terminal. For an app bundle that stays out of the Dock from the start:
 
 ```bash
 ./scripts/bundle.sh
@@ -34,17 +50,53 @@ Open the package in Xcode with `xed .` and run the `ram-musk` scheme.
 swift test
 ```
 
-The tests cover formatting, the status lines, and the draft URL. They do not need a Mac.
+The tests cover formatting, the status lines, and the draft URL.
 
-## What counts as unused
+## How it works
+
+Every 5 seconds the app asks the Mach kernel for virtual memory stats:
 
 ```text
-unused = (free pages + inactive pages) × page size
-used   = physical memory − unused
+unused = (free pages + inactive pages) x page size
+used   = physical memory - unused
 ```
 
-Page counts come from `host_statistics64` (`HOST_VM_INFO64`). The page size comes from `host_page_size`, or `vm_kernel_page_size` if that call fails. Physical memory is `ProcessInfo.processInfo.physicalMemory`. Inactive memory counts as unused because the kernel can hand those pages out without swapping. Free pages already include speculative pages, so those are not added again. Figures are shown in decimal gigabytes.
+Page counts come from `host_statistics64` with `HOST_VM_INFO64`. The page size comes from `host_page_size`, or from `vm_kernel_page_size` if that call fails. Total RAM is `ProcessInfo.processInfo.physicalMemory`.
+
+Inactive pages count as unused because the kernel can hand them out without swapping. Free pages already include speculative pages, so those are not added again. Figures are decimal gigabytes (1 GB = 1,000,000,000 bytes).
+
+The status line is chosen from a high, middle, or low band, then rotated inside that band. One Grok Bot, for the purposes of the joke, wants 100 TB, so about 10 GB of idle RAM is 0.0001 bots.
+
+## Privacy
+
+ram-musk does not collect data and does not include analytics.
+
+The only network activity is the system browser opening the X compose URL when you press **Report to Elon**. The app never posts, never uploads your memory stats, and never makes a request of its own. If you close the draft, nothing has been sent.
+
+## FAQ
+
+**Does Elon actually receive the RAM?**
+
+No. Memory does not travel by post. The button opens a draft. The RAM stays in the machine, still idle, still yours until a process asks for it.
+
+**How many Grok Bots can I run on 12 GB?**
+
+About 0.0001, on a scale where one bot wants 100 TB. The division is honest. The unit is not.
+
+**Why is there no Dock icon?**
+
+It is a menu bar app. The bundle sets `LSUIElement`, and the process also sets the accessory activation policy, so `swift run` stays out of the Dock too.
+
+## Credits
+
+Inspired by [ram-altman](https://github.com/IainKay/ram-altman), which reports spare DRAM with a straight face and a cron job.
+
+## Contributing
+
+Bugs, wording, and better status lines are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. The short version: keep the joke light, and do not add network calls.
 
 ## License
 
 MIT. Copyright 2026 Arthur Morozik. See [LICENSE](LICENSE).
+
+**Parody. Not affiliated with Elon Musk, SpaceX, xAI or Grok.**
