@@ -16,3 +16,8 @@ xcuserdata/
 
 # The bundle script writes this next to the repo. It is a build product.
 ram-musk.app/
+
+# .NET
+bin/
+obj/
+publish/

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.17763.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>ram-musk</AssemblyName>
+    <RootNamespace>RamMusk</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>ram-musk</Product>
+    <Description>Offers unused RAM to Elon. Parody. Not affiliated with Elon Musk, SpaceX, xAI or Grok.</Description>
+  </PropertyGroup>
+</Project>
