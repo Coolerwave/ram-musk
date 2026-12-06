@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a release binary and wrap it in ram-musk.app.
+# Build a release binary and wrap it in RamMusk.app.
 # LSUIElement keeps the app out of the Dock; the binary also sets
 # NSApplication.ActivationPolicy.accessory for `swift run`.
 set -euo pipefail
@@ -7,12 +7,38 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-swift build -c release --product ram-musk
+# Universal (arm64 + x86_64) when the toolchain can cross-compile.
+# Otherwise ship the host architecture. `--show-bin-path` only prints
+# the products directory for those same flags.
+bin=""
+if swift build -c release --product ram-musk --arch arm64 --arch x86_64; then
+  show="$(swift build -c release --product ram-musk --arch arm64 --arch x86_64 --show-bin-path 2>/dev/null | tail -n 1 || true)"
+  if [[ -n "$show" && -f "$show/ram-musk" ]]; then
+    bin="$show/ram-musk"
+  elif [[ -f "$root/.build/apple/Products/Release/ram-musk" ]]; then
+    bin="$root/.build/apple/Products/Release/ram-musk"
+  fi
+fi
 
-bin="$root/.build/release/ram-musk"
-app="$root/ram-musk.app"
+if [[ -z "$bin" ]]; then
+  echo "Universal build unavailable; building for the host architecture." >&2
+  swift build -c release --product ram-musk
+  if [[ -f "$root/.build/release/ram-musk" ]]; then
+    bin="$root/.build/release/ram-musk"
+  else
+    show="$(swift build -c release --product ram-musk --show-bin-path 2>/dev/null | tail -n 1 || true)"
+    bin="${show}/ram-musk"
+  fi
+fi
 
-rm -rf "$app"
+if [[ ! -f "$bin" ]]; then
+  echo "Release binary not found." >&2
+  exit 1
+fi
+
+app="$root/RamMusk.app"
+
+rm -rf "$app" "$root/ram-musk.app"
 mkdir -p "$app/Contents/MacOS"
 cp "$bin" "$app/Contents/MacOS/ram-musk"
 chmod +x "$app/Contents/MacOS/ram-musk"
@@ -25,7 +51,7 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ram-musk</string>
+	<string>RamMusk</string>
 	<key>CFBundleExecutable</key>
 	<string>ram-musk</string>
 	<key>CFBundleIdentifier</key>
@@ -33,7 +59,7 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ram-musk</string>
+	<string>RamMusk</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -52,8 +78,13 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
+# Ad-hoc signature (`codesign -s -`). `--force` replaces an older signature.
 if command -v codesign >/dev/null 2>&1; then
   codesign --force --sign - "$app"
+fi
+
+if command -v lipo >/dev/null 2>&1; then
+  lipo -info "$app/Contents/MacOS/ram-musk" || true
 fi
 
 printf 'Built %s\nOpen it with: open "%s"\n' "$app" "$app"

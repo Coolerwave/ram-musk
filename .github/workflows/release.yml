@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach ram-musk-macos.zip to, for example v1.0.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,6 +17,9 @@ permissions:
 jobs:
   windows:
     name: release ram-musk.exe
+    # Tag pushes publish the exe. workflow_dispatch skips this job so the
+    # ram-musk.exe already on that release stays as it is.
+    if: github.event_name == 'push'
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -29,3 +38,133 @@ jobs:
         with:
           files: publish/ram-musk.exe
           fail_on_unmatched_files: true
+
+  macos:
+    name: release ram-musk-macos.zip
+    runs-on: macos-latest
+    # On a tag push, wait until the Windows job has created the release so
+    # both assets attach to it. On workflow_dispatch that job is skipped
+    # and this job uploads the zip onto the release that already exists.
+    needs: windows
+    if: ${{ !cancelled() && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
+    steps:
+      - name: Check dispatch tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          case "$RELEASE_TAG" in
+            v*) ;;
+            *)
+              echo "tag must match v* (for example v1.0.0)" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Checkout release tag
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag }}
+
+      - name: Checkout pushed tag
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+
+      - name: Bundle and zip RamMusk.app
+        run: |
+          set -euo pipefail
+          chmod +x scripts/bundle.sh
+          ./scripts/bundle.sh
+
+          if [[ -d RamMusk.app ]]; then
+            app="RamMusk.app"
+          elif [[ -d ram-musk.app ]]; then
+            app="ram-musk.app"
+          else
+            echo "scripts/bundle.sh did not produce an app bundle" >&2
+            exit 1
+          fi
+
+          bin="$app/Contents/MacOS/ram-musk"
+          if [[ ! -f "$bin" ]]; then
+            echo "Missing app executable: $bin" >&2
+            exit 1
+          fi
+
+          is_universal() {
+            local info
+            info="$(lipo -info "$1" 2>/dev/null || true)"
+            [[ "$info" == *arm64* && "$info" == *x86_64* ]]
+          }
+
+          if is_universal "$bin"; then
+            echo "Bundle binary is already universal."
+          else
+            echo "Bundle binary is not universal. Building arm64 and x86_64."
+            if swift build -c release --product ram-musk --arch arm64 --arch x86_64; then
+              fat=".build/apple/Products/Release/ram-musk"
+              if [[ ! -f "$fat" ]]; then
+                show="$(swift build -c release --product ram-musk --arch arm64 --arch x86_64 --show-bin-path 2>/dev/null | tail -n 1 || true)"
+                fat="${show}/ram-musk"
+              fi
+              if [[ -f "$fat" ]] && is_universal "$fat"; then
+                cp "$fat" "$bin"
+                chmod +x "$bin"
+                echo "Replaced the app executable with a universal binary."
+              else
+                echo "Universal binary was not produced. Shipping the bundle from scripts/bundle.sh."
+              fi
+            else
+              echo "Universal build failed. Shipping the bundle from scripts/bundle.sh."
+            fi
+          fi
+
+          if [[ "$app" != "RamMusk.app" ]]; then
+            rm -rf RamMusk.app
+            mv "$app" RamMusk.app
+            app="RamMusk.app"
+          fi
+
+          plist="$app/Contents/Info.plist"
+          lsui="$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$plist" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+          if [[ "$lsui" != "true" ]]; then
+            echo "LSUIElement must be true so the app stays in the menu bar (got: ${lsui:-empty})" >&2
+            exit 1
+          fi
+
+          # Folder name is RamMusk.app. Match the name Finder shows.
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName RamMusk' "$plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName RamMusk' "$plist"
+
+          chmod +x "$app/Contents/MacOS/ram-musk"
+          codesign --force --sign - "$app"
+          codesign --verify --verbose=2 "$app"
+          lipo -info "$app/Contents/MacOS/ram-musk" || true
+
+          rm -f ram-musk-macos.zip
+          ditto -c -k --keepParent "$app" ram-musk-macos.zip
+          listing="$(unzip -l ram-musk-macos.zip)"
+          printf '%s\n' "$listing"
+          case "$listing" in
+            *RamMusk.app/Contents/Info.plist*) ;;
+            *)
+              echo "zip is missing Info.plist" >&2
+              exit 1
+              ;;
+          esac
+          case "$listing" in
+            *RamMusk.app/Contents/MacOS/ram-musk*) ;;
+            *)
+              echo "zip is missing the executable" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Attach to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ case(github.event_name == 'workflow_dispatch', github.event.inputs.tag, github.ref_name) }}
+          files: ram-musk-macos.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
