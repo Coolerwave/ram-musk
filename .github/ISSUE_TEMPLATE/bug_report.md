@@ -14,7 +14,7 @@ labels: bug
 **How you launched it**
 
 - [ ] `swift run ram-musk`
-- [ ] `ram-musk.app` from `scripts/bundle.sh`
+- [ ] `RamMusk.app` from `scripts/bundle.sh`
 - [ ] Xcode (`xed .`)
 
 **Menu bar reading, if you have one**

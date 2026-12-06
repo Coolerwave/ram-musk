@@ -33,7 +33,19 @@ The menu bar, and the Windows tray tooltip, read something like `🚀 11.8 GB id
 
 ## Install
 
-macOS 14 or later, with Xcode or the Xcode Command Line Tools. Clone this repository, then:
+macOS 14 or later.
+
+Download `ram-musk-macos.zip` from the [latest release](https://github.com/Coolerwave/ram-musk/releases/latest). Unzip it and move `RamMusk.app` to Applications.
+
+The build is ad-hoc signed and is not notarized. macOS blocks the first double-click. Right-click `RamMusk.app`, choose Open, then Open again. Or clear the quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/RamMusk.app
+```
+
+The app stays in the menu bar.
+
+To build from source, install Xcode or the Xcode Command Line Tools, clone this repository, then:
 
 ```bash
 swift build
@@ -44,7 +56,7 @@ swift run ram-musk
 
 ```bash
 ./scripts/bundle.sh
-open ram-musk.app
+open RamMusk.app
 ```
 
 Open the package in Xcode with `xed .` and run the `ram-musk` scheme.
@@ -59,7 +71,7 @@ The tests cover formatting, the status lines, and the draft URL.
 
 Windows 10 or 11.
 
-The [latest release](https://github.com/Coolerwave/ram-musk/releases/latest) has `ram-musk.exe`. A release is published when a `v*` tag is pushed. You can also build it yourself with the .NET 8 SDK:
+The [latest release](https://github.com/Coolerwave/ram-musk/releases/latest) has `ram-musk.exe` and `ram-musk-macos.zip`. A release is published when a `v*` tag is pushed. You can also build the Windows app yourself with the .NET 8 SDK:
 
 ```bash
 cd windows
