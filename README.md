@@ -7,8 +7,11 @@
 [![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-007AFF)](https://developer.apple.com/swiftui/)
 [![WinForms](https://img.shields.io/badge/UI-WinForms-512BD4)](https://learn.microsoft.com/dotnet/desktop/winforms/)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Built with Grok](https://img.shields.io/badge/built%20with-Grok-black)
 
 Your idle RAM, itemized and offered up.
+
+Built with Grok.
 
 ram-musk sits in the Mac menu bar, or the Windows system tray, and counts the memory the machine is not using. Elon Musk said that serving Grok Bot is "unsustainably high relative to revenue." This app keeps a running tally of the spare memory, in case someone wants the receipt. Same jokes, same draft, on both platforms.
 
